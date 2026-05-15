@@ -1,9 +1,12 @@
 #include <stdio.h>
+#include <stdlib.h>
 #define NUMBER 256
 
 int yylval;
-//prototypes of functions
-int T();
+// prototypes of functions
+int T();           // factor (NUMBER or parenthesized expression)
+int P();           // product-level (handles * and /)
+int P1(int value);
 void Z();
 int E();
 int E1(int value);
@@ -16,15 +19,17 @@ void next_symbol(){
 }
 void error()
 {
-    printf("Syntax Error");
+    printf("Syntax Error\n");
+    exit(1);
 }
-void main(){
+int main(){
     next_symbol();
     while(symbol!=0)
     {
         Z();
         next_symbol();
     }
+    return 0;
 }
 void Z()
 {
@@ -36,7 +41,7 @@ void Z()
 }
 int E()
 {
-    return E1(T());
+    return E1(P());
 }
 int E1(int value)
 {
@@ -47,17 +52,51 @@ int E1(int value)
         if (symbol=='+')
         {
             next_symbol();
-            return E1(T()+value);
+            return E1(value + P());
         }
         else if (symbol=='-')
         {
             next_symbol();
-            return E1(value - T());
+            return E1(value - P());
         }
         else
             error();
     }
 }
+
+// product-level: handles * and /
+int P()
+{
+    return P1(T());
+}
+
+int P1(int value)
+{
+    if (symbol=='\n' || symbol==')' || symbol=='+' || symbol=='-')
+        return value;
+    else
+    {
+        if (symbol=='*')
+        {
+            next_symbol();
+            return P1(value * T());
+        }
+        else if (symbol=='/')
+        {
+            next_symbol();
+            int divisor = T();
+            if (divisor == 0) {
+                printf("Division by zero\n");
+                exit(1);
+            }
+            return P1(value / divisor);
+        }
+        else
+            error();
+    }
+    return 0;
+}
+
 int T()
 {
     if (symbol==NUMBER)
@@ -80,5 +119,8 @@ int T()
     }
     else
         error();
+    return 0;
 }
+
+int yywrap(void) { return 1; }
 
